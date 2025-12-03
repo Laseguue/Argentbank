@@ -1,0 +1,282 @@
+swagger: '2.0'
+info:
+  title: Bank Argent - Transactions API (Proposition Phase 2)
+  description: >-
+    Proposition d'API pour la gestion des transactions (Phase 2). Permet de
+    lister les transactions du mois en cours groupées par compte, consulter le
+    détail d'une transaction, et ajouter/modifier/supprimer des informations
+    (métadonnées) sur une transaction.
+  version: '1.0.0-proposal'
+host: localhost:3001
+basePath: /api/v1
+schemes:
+  - http
+consumes:
+  - application/json
+produces:
+  - application/json
+
+securityDefinitions:
+  Bearer:
+    type: apiKey
+    name: Authorization
+    in: header
+
+paths:
+  /transactions:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions
+      summary: Liste les transactions du mois, groupées par compte
+      description: >-
+        Retourne les transactions du mois sélectionné, groupées par compte. Par défaut,
+        le mois courant est utilisé si aucun `month` n'est fourni.
+      parameters:
+        - in: header
+          name: Authorization
+          description: Jeton JWT Bearer
+          required: true
+          type: string
+        - in: query
+          name: month
+          description: Mois cible au format YYYY-MM (ex. 2025-09). Défaut = mois courant.
+          required: false
+          type: string
+        - in: query
+          name: accountId
+          description: Filtre optionnel pour un compte spécifique.
+          required: false
+          type: string
+        - in: query
+          name: page
+          description: Index de page (optionnel) pour la pagination.
+          required: false
+          type: integer
+          minimum: 1
+        - in: query
+          name: pageSize
+          description: Taille de page (optionnel) pour la pagination.
+          required: false
+          type: integer
+          minimum: 1
+          maximum: 200
+      responses:
+        '200':
+          description: Liste groupée par compte
+          schema:
+            $ref: '#/definitions/TransactionsGroupedResponse'
+        '400':
+          description: Paramètres invalides
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès refusé (l'utilisateur ne peut voir que ses comptes)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Erreur serveur
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /transactions/{transactionId}:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions
+      summary: Détails d'une transaction
+      description: Retourne le détail d'une transaction appartenant à l'utilisateur.
+      parameters:
+        - in: header
+          name: Authorization
+          description: Jeton JWT Bearer
+          required: true
+          type: string
+        - in: path
+          name: transactionId
+          description: Identifiant de la transaction
+          required: true
+          type: string
+      responses:
+        '200':
+          description: Transaction trouvée
+          schema:
+            $ref: '#/definitions/Transaction'
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès refusé (la transaction n'appartient pas à l'utilisateur)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Transaction introuvable
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Erreur serveur
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    patch:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions
+      summary: Met à jour des informations d'une transaction
+      description: >-
+        Met à jour partiellement les champs éditables (métadonnées) d'une transaction.
+        Pour supprimer une information, envoyer la valeur `null` pour le champ ciblé.
+      parameters:
+        - in: header
+          name: Authorization
+          description: Jeton JWT Bearer
+          required: true
+          type: string
+        - in: path
+          name: transactionId
+          description: Identifiant de la transaction
+          required: true
+          type: string
+        - in: body
+          name: body
+          description: Données à mettre à jour
+          required: true
+          schema:
+            $ref: '#/definitions/TransactionUpdateRequest'
+      responses:
+        '200':
+          description: Transaction mise à jour
+          schema:
+            $ref: '#/definitions/Transaction'
+        '400':
+          description: Corps de requête invalide
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès refusé (la transaction n'appartient pas à l'utilisateur)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Transaction introuvable
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '409':
+          description: Conflit de version (si ETag/If-Match utilisé — optionnel)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Erreur serveur
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+definitions:
+  AccountSummary:
+    type: object
+    properties:
+      accountId:
+        type: string
+      accountName:
+        type: string
+      accountType:
+        type: string
+        description: checking | savings | creditCard
+      last4:
+        type: string
+        description: 4 derniers chiffres du compte/carte (si applicable)
+
+  Transaction:
+    type: object
+    properties:
+      id:
+        type: string
+      accountId:
+        type: string
+      date:
+        type: string
+        format: date-time
+      description:
+        type: string
+      amount:
+        type: number
+        format: float
+      currency:
+        type: string
+        example: USD
+      balanceAfter:
+        type: number
+        format: float
+      category:
+        type: string
+        description: Catégorie éditable par l'utilisateur
+      notes:
+        type: string
+        description: Notes libres éditables
+      merchant:
+        type: string
+        description: Commerçant (éditable)
+      type:
+        type: string
+        description: debit | credit
+
+  TransactionUpdateRequest:
+    type: object
+    description: >-
+      Tous les champs sont optionnels. Renseigner uniquement les champs à modifier.
+      Passer `null` pour supprimer une information existante.
+    properties:
+      category:
+        type: string
+        x-nullable: true
+      notes:
+        type: string
+        x-nullable: true
+      merchant:
+        type: string
+        x-nullable: true
+
+  AccountTransactions:
+    type: object
+    properties:
+      account:
+        $ref: '#/definitions/AccountSummary'
+      transactions:
+        type: array
+        items:
+          $ref: '#/definitions/Transaction'
+
+  TransactionsGroupedResponse:
+    type: object
+    properties:
+      month:
+        type: string
+        example: '2025-09'
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+        description: Nombre total de transactions (après filtres)
+      groups:
+        type: array
+        description: Groupes de transactions par compte
+        items:
+          $ref: '#/definitions/AccountTransactions'
+
+  ErrorResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+      message:
+        type: string
+      details:
+        type: object
+        additionalProperties: true
+
+
