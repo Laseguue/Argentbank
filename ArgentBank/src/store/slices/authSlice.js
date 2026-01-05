@@ -5,7 +5,9 @@ const initialState = {
   isAuthenticated: !!getToken(),
   user: null,
   status: 'idle',
-  error: null
+  error: null,
+  rememberMe: false,
+  rememberedCredentials: null
 }
 
 export const login = createAsyncThunk('auth/login', async ({ email, password }, thunkAPI) => {
@@ -53,9 +55,16 @@ const authSlice = createSlice({
         state.status = 'loading'
         state.error = null
       })
-      .addCase(login.fulfilled, state => {
+      .addCase(login.fulfilled, (state, action) => {
         state.status = 'succeeded'
         state.isAuthenticated = true
+        const { rememberMe, email, password } = action.meta?.arg || {}
+        state.rememberMe = !!rememberMe
+        if (rememberMe) {
+          state.rememberedCredentials = { email, password }
+        } else {
+          state.rememberedCredentials = null
+        }
       })
       .addCase(login.rejected, (state, action) => {
         state.status = 'failed'

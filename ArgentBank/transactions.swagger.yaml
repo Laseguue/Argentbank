@@ -127,7 +127,8 @@ paths:
         - Transactions
       summary: Met à jour des informations d'une transaction
       description: >-
-        Met à jour partiellement les champs éditables (métadonnées) d'une transaction.
+        Met à jour uniquement la note (notes) et la catégorie (category) d'une transaction.
+        Les autres champs de la transaction bancaire ne sont pas modifiables.
         Pour supprimer une information, envoyer la valeur `null` pour le champ ciblé.
       parameters:
         - in: header
@@ -226,6 +227,7 @@ definitions:
   TransactionUpdateRequest:
     type: object
     description: >-
+      Permet de modifier uniquement la note (notes) et la catégorie (category) d'une transaction.
       Tous les champs sont optionnels. Renseigner uniquement les champs à modifier.
       Passer `null` pour supprimer une information existante.
     properties:
@@ -233,9 +235,6 @@ definitions:
         type: string
         x-nullable: true
       notes:
-        type: string
-        x-nullable: true
-      merchant:
         type: string
         x-nullable: true
 

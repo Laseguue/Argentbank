@@ -1,19 +1,29 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { login, fetchProfile } from '../../store/slices/authSlice'
 
 function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const rememberedCredentials = useSelector(state => state.auth.rememberedCredentials)
+  const [email, setEmail] = useState(rememberedCredentials?.email || '')
+  const [password, setPassword] = useState(rememberedCredentials?.password || '')
+  const [rememberMeChecked, setRememberMeChecked] = useState(!!rememberedCredentials)
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const authStatus = useSelector(state => state.auth.status)
   const authError = useSelector(state => state.auth.error)
 
+  useEffect(() => {
+    if (rememberedCredentials) {
+      setEmail(rememberedCredentials.email || '')
+      setPassword(rememberedCredentials.password || '')
+      setRememberMeChecked(true)
+    }
+  }, [rememberedCredentials])
+
   async function handleSubmit(e) {
     e.preventDefault()
-    const res = await dispatch(login({ email, password }))
+    const res = await dispatch(login({ email, password, rememberMe: rememberMeChecked }))
     if (res.meta.requestStatus === 'fulfilled') {
       await dispatch(fetchProfile())
       navigate('/profile')
@@ -47,6 +57,15 @@ function Login() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
             />
+          </div>
+          <div className="input-remember">
+            <input
+              type="checkbox"
+              id="remember-me"
+              checked={rememberMeChecked}
+              onChange={(e) => setRememberMeChecked(e.target.checked)}
+            />
+            <label htmlFor="remember-me">Remember me</label>
           </div>
 
           {authError ? <p style={{ color: '#e74c3c', marginTop: 8 }}>{authError}</p> : null}

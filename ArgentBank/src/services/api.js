@@ -43,9 +43,8 @@ async function request(path, { method = 'GET', body, headers = {}, auth = false 
   return data
 }
 
-// Auth endpoints
 async function signup({ email, password, firstName, lastName }) {
-  return request('/user/login', {
+  return request('/user/signup', {
     method: 'POST',
     body: { email, password, firstName, lastName }
   })
@@ -61,14 +60,12 @@ async function login({ email, password }) {
   return result
 }
 
-// Profile endpoints (protected)
 async function getProfile() {
-  // API expects POST /user/user
-  return request('/user/user', { method: 'POST', auth: true })
+  return request('/user/profile', { method: 'POST', auth: true })
 }
 
 async function updateProfile({ firstName, lastName }) {
-  return request('/user/user', {
+  return request('/user/profile', {
     method: 'PUT',
     body: { firstName, lastName },
     auth: true
